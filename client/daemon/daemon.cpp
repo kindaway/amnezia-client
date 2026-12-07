@@ -258,14 +258,8 @@ bool Daemon::parseConfig(const QJsonObject& obj, InterfaceConfig& config) {
   } else {
     config.m_deviceMTU = obj.value("deviceMTU").toString().toInt();
 #ifdef Q_OS_WINDOWS
-    // This code should allow setting mtu lower than 1280 for ipv4 tunnels
-    // since it's possible to do so in windows for mtu >= 576. Original client
-    // doesn't allow mtu lower than 1280 for both protocols despite only ipv6
-    // actually needing this for windows.
-    const bool hasIpv6 = !obj.value("deviceIpv6Address").toString().isEmpty();
-    const int minMtu = hasIpv6 ? 1200 : 576;
-    if (config.m_deviceMTU < minMtu) {
-      config.m_deviceMTU = minMtu;
+    if (config.m_deviceMTU < 1280) {
+      config.m_deviceMTU = 1280;
     }
 #endif
   }
