@@ -263,7 +263,7 @@ bool Daemon::parseConfig(const QJsonObject& obj, InterfaceConfig& config) {
     // doesn't allow mtu lower than 1280 for both protocols despite only ipv6
     // actually needing this for windows.
     const bool hasIpv6 = !obj.value("deviceIpv6Address").toString().isEmpty();
-    const int minMtu = hasIpv6 ? 1280 : 576;
+    const int minMtu = hasIpv6 ? 1200 : 576;
     if (config.m_deviceMTU < minMtu) {
       config.m_deviceMTU = minMtu;
     }
