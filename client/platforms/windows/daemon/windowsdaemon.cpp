@@ -2,9 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <winsock2.h>
+
 #include "windowsdaemon.h"
 
 #include <Windows.h>
+#include <iphlpapi.h>
 #include <qassert.h>
 
 #include <QCoreApplication>
@@ -43,6 +46,40 @@ WindowsDaemon::WindowsDaemon() : Daemon(nullptr) {
           &WindowsDaemon::monitorBackendFailure);
   connect(this, &WindowsDaemon::activationFailure,
           [this]() { m_firewallManager->disableKillSwitch(); });
+
+  
+  connect(this, &Daemon::connected, this, [this](const QString&) {
+    constexpr ULONG ipv4Mtu = 1200;
+    const QString alias = wgutils()->interfaceName();
+
+    MIB_IPINTERFACE_ROW row{};
+    row.Family = AF_INET;
+    NETIO_STATUS status = ConvertInterfaceAliasToLuid(
+        reinterpret_cast<const wchar_t*>(alias.utf16()), &row.InterfaceLuid);
+    if (status != NO_ERROR) {
+      logger.warning() << "Failed to find VPN interface for IPv4 MTU:" << status;
+      return;
+    }
+
+    status = GetIpInterfaceEntry(&row);
+    if (status != NO_ERROR) {
+      logger.warning() << "Failed to read VPN IPv4 interface:" << status;
+      return;
+    }
+
+    if (row.NlMtu == ipv4Mtu) {
+      return;
+    }
+
+    row.NlMtu = ipv4Mtu;
+    status = SetIpInterfaceEntry(&row);
+    if (status != NO_ERROR) {
+      logger.warning() << "Failed to set VPN IPv4 MTU to 1200:" << status;
+      return;
+    }
+
+    logger.debug() << "VPN IPv4 MTU set to 1200";
+  });
 }
 
 WindowsDaemon::~WindowsDaemon() {
