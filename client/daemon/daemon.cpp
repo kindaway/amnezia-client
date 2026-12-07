@@ -258,9 +258,10 @@ bool Daemon::parseConfig(const QJsonObject& obj, InterfaceConfig& config) {
   } else {
     config.m_deviceMTU = obj.value("deviceMTU").toString().toInt();
 #ifdef Q_OS_WINDOWS
-// For Windows min MTU value is 1280 (the smallest MTU legal with IPv6).
-    if (config.m_deviceMTU < 1280) {
-      config.m_deviceMTU = 1280;
+    const bool hasIpv6 = !obj.value("deviceIpv6Address").toString().isEmpty();
+    const int minMtu = hasIpv6 ? 1280 : 576;
+    if (config.m_deviceMTU < minMtu) {
+      config.m_deviceMTU = minMtu;
     }
 #endif
   }
